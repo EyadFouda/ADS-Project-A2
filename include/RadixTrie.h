@@ -1,0 +1,41 @@
+#ifndef RADIXTRIE_H
+#define RADIXTRIE_H
+
+#include <string>
+#include "Heap.h"
+#include "Trie.h"   // for Completion
+
+using namespace std;
+
+// A node in the radix trie. Unlike a normal trie node, it holds a whole
+// piece of a word (label) instead of a single letter.
+struct RadixNode {
+    string label;              // letters on the edge into this node
+    RadixNode* children[26];   // child is stored at the first letter of its label
+    bool isEndOfWord;
+    int frequency;
+    Completion topK[5];        // top 5 words in this subtree
+    int topKSize;
+
+    RadixNode();
+};
+
+// Compressed trie: chains of nodes with only one child are merged into one node.
+class RadixTrie {
+private:
+    RadixNode* root;
+
+    int getIndex(char c) const;
+    bool isValidWord(const string& word) const;
+
+    // How many letters word (starting at start) and label have in common.
+    int commonPrefixLength(const string& word, int start, const string& label) const;
+
+    void destroyTree(RadixNode* node);
+
+public:
+    RadixTrie();
+    ~RadixTrie();
+};
+
+#endif
