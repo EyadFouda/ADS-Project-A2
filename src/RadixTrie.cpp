@@ -70,3 +70,75 @@ int RadixTrie::commonPrefixLength(const string& word, int start, const string& l
 
     return count;
 }
+
+// Follows the word down the trie. Each child's whole label must match.
+bool RadixTrie::search(const string& word) const {
+    if (!isValidWord(word)) {
+        return false;
+    }
+
+    const RadixNode* current = root;
+    int pos = 0;   // how many letters of word we have matched so far
+
+    while (pos < (int)word.length()) {
+        const RadixNode* child = current->children[getIndex(word[pos])];
+
+        if (child == nullptr) {
+            return false;
+        }
+
+        int matched = commonPrefixLength(word, pos, child->label);
+
+        // The word ran out or differs in the middle of the label.
+        if (matched < (int)child->label.length()) {
+            return false;
+        }
+
+        pos += matched;
+        current = child;
+    }
+
+    return current->isEndOfWord;
+}
+
+// Like search, but the prefix is allowed to end in the middle of a label.
+// Example: prefix "tes" ends inside the label "st" of the node for "test",
+// so all words starting with "tes" are under that node.
+RadixNode* RadixTrie::findPrefixNode(const string& prefix) const {
+    RadixNode* current = root;
+    int pos = 0;
+
+    while (pos < (int)prefix.length()) {
+        int index = getIndex(prefix[pos]);
+
+        if (index == -1 || current->children[index] == nullptr) {
+            return nullptr;
+        }
+
+        RadixNode* child = current->children[index];
+        int matched = commonPrefixLength(prefix, pos, child->label);
+
+        // All of the prefix is used up, maybe in the middle of the label.
+        if (pos + matched == (int)prefix.length()) {
+            return child;
+        }
+
+        // A letter differs before the label ends.
+        if (matched < (int)child->label.length()) {
+            return nullptr;
+        }
+
+        pos += matched;
+        current = child;
+    }
+
+    return current;   // empty prefix -> root
+}
+
+bool RadixTrie::startsWith(const string& prefix) const {
+    if (prefix.empty()) {
+        return true;
+    }
+
+    return findPrefixNode(prefix) != nullptr;
+}

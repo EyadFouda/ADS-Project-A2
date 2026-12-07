@@ -31,11 +31,17 @@ private:
     // How many letters word (starting at start) and label have in common.
     int commonPrefixLength(const string& word, int start, const string& label) const;
 
+    // Node whose subtree holds every word starting with prefix, or nullptr.
+    RadixNode* findPrefixNode(const string& prefix) const;
+
     void destroyTree(RadixNode* node);
 
 public:
     RadixTrie();
     ~RadixTrie();
+
+    bool search(const string& word) const;
+    bool startsWith(const string& prefix) const;
 };
 
 #endif
