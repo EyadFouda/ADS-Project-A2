@@ -71,6 +71,136 @@ int RadixTrie::commonPrefixLength(const string& word, int start, const string& l
     return count;
 }
 
+// Adds a word, or raises its frequency if it is already there.
+void RadixTrie::insert(const string& word, int frequency) {
+    if (!isValidWord(word) || frequency <= 0) {
+        return;
+    }
+
+    RadixNode* current = root;
+    int pos = 0;
+
+    while (pos < (int)word.length()) {
+        int index = getIndex(word[pos]);
+        RadixNode* child = current->children[index];
+
+        // Case 1: no child starts with this letter.
+        // Make one new node that holds the rest of the word.
+        if (child == nullptr) {
+            RadixNode* leaf = new RadixNode();
+            leaf->label = word.substr(pos);
+            current->children[index] = leaf;
+
+            current = leaf;
+            pos = word.length();
+            continue;
+        }
+
+        int matched = commonPrefixLength(word, pos, child->label);
+
+        // Case 2: the whole label matches, so go down to the child.
+        if (matched == (int)child->label.length()) {
+            pos += matched;
+            current = child;
+            continue;
+        }
+
+        // Case 3: only part of the label matches, so split the child.
+        // Example: child "test", new word "team" -> middle "te", child becomes "st".
+        RadixNode* middle = new RadixNode();
+        middle->label = child->label.substr(0, matched);
+        child->label = child->label.substr(matched);
+        middle->children[getIndex(child->label[0])] = child;
+
+        // Middle has the same words under it as child, so copy child's top 5.
+        for (int i = 0; i < child->topKSize; i++) {
+            middle->topK[i] = child->topK[i];
+        }
+        middle->topKSize = child->topKSize;
+
+        current->children[index] = middle;
+
+        pos += matched;
+        current = middle;
+    }
+
+    // current is now the node where the word ends.
+    if (!current->isEndOfWord) {
+        current->isEndOfWord = true;
+        current->frequency = frequency;
+    }
+    else if (frequency > current->frequency) {
+        current->frequency = frequency;
+    }
+
+    int actualFrequency = current->frequency;
+
+    // Walk the word's path again and update the top 5 of every node on it.
+    current = root;
+    updateTopK(current, word, actualFrequency);
+    pos = 0;
+
+    while (pos < (int)word.length()) {
+        current = current->children[getIndex(word[pos])];
+        updateTopK(current, word, actualFrequency);
+        pos += current->label.length();
+    }
+}
+
+// Same as Trie::updateTopK: topK is sorted from highest to lowest frequency.
+void RadixTrie::updateTopK(RadixNode* node, const string& word, int frequency) {
+    int position = 0;
+
+    // If the word is already in the list, raise its frequency and move it up.
+    while (position < node->topKSize) {
+        if (node->topK[position].word == word) {
+            if (frequency > node->topK[position].frequency) {
+                node->topK[position].frequency = frequency;
+
+                while (position > 0 &&
+                       node->topK[position].frequency >
+                       node->topK[position - 1].frequency) {
+
+                    Completion temp = node->topK[position];
+                    node->topK[position] = node->topK[position - 1];
+                    node->topK[position - 1] = temp;
+
+                    position--;
+                }
+            }
+
+            return;
+        }
+
+        position++;
+    }
+
+    // Otherwise find where it belongs.
+    position = 0;
+
+    while (position < node->topKSize &&
+           node->topK[position].frequency >= frequency) {
+        position++;
+    }
+
+    // Not in the top 5.
+    if (position >= 5) {
+        return;
+    }
+
+    if (node->topKSize < 5) {
+        node->topKSize++;
+    }
+
+    // Shift lower words down one place (the last one falls off if full).
+    for (int i = node->topKSize - 1; i > position; i--) {
+        node->topK[i] = node->topK[i - 1];
+    }
+
+    node->topK[position].word = word;
+    node->topK[position].frequency = frequency;
+}
+
 // Follows the word down the trie. Each child's whole label must match.
 bool RadixTrie::search(const string& word) const {
     if (!isValidWord(word)) {

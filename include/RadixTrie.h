@@ -34,11 +34,16 @@ private:
     // Node whose subtree holds every word starting with prefix, or nullptr.
     RadixNode* findPrefixNode(const string& prefix) const;
 
+    // Keeps the 5 most frequent words of a node in order (same as in Trie).
+    void updateTopK(RadixNode* node, const string& word, int frequency);
+
     void destroyTree(RadixNode* node);
 
 public:
     RadixTrie();
     ~RadixTrie();
+
+    void insert(const string& word, int frequency = 1);
 
     bool search(const string& word) const;
     bool startsWith(const string& prefix) const;
