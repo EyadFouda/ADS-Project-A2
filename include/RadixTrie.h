@@ -37,6 +37,19 @@ private:
     // Keeps the 5 most frequent words of a node in order (same as in Trie).
     void updateTopK(RadixNode* node, const string& word, int frequency);
 
+    // Removes word under node. path is all the letters from the root to node.
+    bool removeHelper(RadixNode* node, const string& word, int pos, string& path);
+
+    bool topKContains(const RadixNode* node, const string& word) const;
+
+    // Recalculates one node's top 5 from all the words under it.
+    void rebuildTopK(RadixNode* node, string& path);
+
+    // Puts every word under node into the heap.
+    void collectWords(const RadixNode* node, string& path, Heap& heap) const;
+
+    int countNodesHelper(const RadixNode* node) const;
+
     void destroyTree(RadixNode* node);
 
 public:
@@ -44,6 +57,9 @@ public:
     ~RadixTrie();
 
     void insert(const string& word, int frequency = 1);
+    void remove(const string& word);
+    int autocomplete(const string& prefix, Completion results[], int maxResults) const;
+    int countNodes() const;
 
     bool search(const string& word) const;
     bool startsWith(const string& prefix) const;

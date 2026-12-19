@@ -272,3 +272,170 @@ bool RadixTrie::startsWith(const string& prefix) const {
 
     return findPrefixNode(prefix) != nullptr;
 }
+
+// Finds the prefix's node and copies its cached top 5 into results.
+int RadixTrie::autocomplete(const string& prefix, Completion results[], int maxResults) const {
+    if (maxResults <= 0) {
+        return 0;
+    }
+
+    const RadixNode* node = findPrefixNode(prefix);
+
+    if (node == nullptr) {
+        return 0;
+    }
+
+    int count = node->topKSize;
+
+    if (count > maxResults) {
+        count = maxResults;
+    }
+
+    for (int i = 0; i < count; i++) {
+        results[i] = node->topK[i];
+    }
+
+    return count;
+}
+
+void RadixTrie::remove(const string& word) {
+    if (!isValidWord(word)) {
+        return;
+    }
+
+    string path = "";
+    removeHelper(root, word, 0, path);
+}
+
+// Goes down to the word's node, unmarks it, then on the way back up:
+// - deletes a child that has no words left under it
+// - merges a child into its only child if it is no longer a word end
+// - fixes the top 5 of nodes that had the removed word in them
+// Returns false if the word was not found.
+bool RadixTrie::removeHelper(RadixNode* node, const string& word, int pos, string& path) {
+    if (pos == (int)word.length()) {
+        // Reached the node where the word ends.
+        if (!node->isEndOfWord) {
+            return false;
+        }
+
+        node->isEndOfWord = false;
+        node->frequency = 0;
+    }
+    else {
+        int index = getIndex(word[pos]);
+        RadixNode* child = node->children[index];
+
+        if (child == nullptr) {
+            return false;
+        }
+
+        int matched = commonPrefixLength(word, pos, child->label);
+
+        if (matched < (int)child->label.length()) {
+            return false;
+        }
+
+        int oldLength = path.length();
+        path += child->label;
+        bool removed = removeHelper(child, word, pos + matched, path);
+        path.erase(oldLength);
+
+        if (!removed) {
+            return false;
+        }
+
+        // Count the child's children and remember the last one found.
+        int childCount = 0;
+        int onlyChild = -1;
+
+        for (int i = 0; i < 26; i++) {
+            if (child->children[i] != nullptr) {
+                childCount++;
+                onlyChild = i;
+            }
+        }
+
+        // No words left under the child: delete it.
+        if (!child->isEndOfWord && childCount == 0) {
+            delete child;
+            node->children[index] = nullptr;
+        }
+        // Child is just a pass-through now: merge it into its only child.
+        // Example: "r" with only child "t" becomes one node "rt".
+        else if (!child->isEndOfWord && childCount == 1) {
+            RadixNode* grandchild = child->children[onlyChild];
+            grandchild->label = child->label + grandchild->label;
+            node->children[index] = grandchild;
+            delete child;
+        }
+    }
+
+    if (topKContains(node, word)) {
+        rebuildTopK(node, path);
+    }
+
+    return true;
+}
+
+bool RadixTrie::topKContains(const RadixNode* node, const string& word) const {
+    for (int i = 0; i < node->topKSize; i++) {
+        if (node->topK[i].word == word) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Puts all words under the node into a max-heap and takes the 5 biggest.
+void RadixTrie::rebuildTopK(RadixNode* node, string& path) {
+    Heap heap;
+    collectWords(node, path, heap);
+
+    node->topKSize = 0;
+
+    while (!heap.isEmpty() && node->topKSize < 5) {
+        HeapNode best = heap.extractMax();
+        node->topK[node->topKSize].word = best.word;
+        node->topK[node->topKSize].frequency = best.frequency;
+        node->topKSize++;
+    }
+}
+
+// path holds the letters from the root to node, so at a word end it is the word.
+void RadixTrie::collectWords(const RadixNode* node, string& path, Heap& heap) const {
+    if (node->isEndOfWord) {
+        heap.insert(path, node->frequency);
+    }
+
+    for (int i = 0; i < 26; i++) {
+        const RadixNode* child = node->children[i];
+
+        if (child != nullptr) {
+            int oldLength = path.length();
+            path += child->label;
+            collectWords(child, path, heap);
+            path.erase(oldLength);
+        }
+    }
+}
+
+// Counts this node and all nodes under it.
+int RadixTrie::countNodesHelper(const RadixNode* node) const {
+    if (node == nullptr) {
+        return 0;
+    }
+
+    int count = 1;
+
+    for (int i = 0; i < 26; i++) {
+        count += countNodesHelper(node->children[i]);
+    }
+
+    return count;
+}
+
+int RadixTrie::countNodes() const {
+    return countNodesHelper(root);
+}
