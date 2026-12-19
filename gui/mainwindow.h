@@ -5,6 +5,7 @@
 #include <QString>
 #include <string>
 #include "Trie.h"
+#include "RadixTrie.h"
 #include "HashTable.h"
 #include "CircularQueue.h"
 
@@ -24,6 +25,8 @@ class MainWindow : public QMainWindow {
 private:
     Ui::MainWindow *ui;
     Trie* trie;              // Prefix search and fuzzy matching.
+    RadixTrie* radix;        // Compressed trie, same words as trie.
+    bool useRadix;           // True when the dropdown is set to Radix Trie.
     HashTable* table;        // Exact word lookup.
     CircularQueue* history;  // Last few searches.
 
@@ -49,9 +52,10 @@ private slots:
     void submitSearch();
     void selectHistoryItem(QListWidgetItem* item);
     void clearHistory();
+    void changeTrie(int index);
 
 public:
-    MainWindow(Trie* trie, HashTable* table, CircularQueue* history, QWidget *parent = nullptr);
+    MainWindow(Trie* trie, RadixTrie* radix, HashTable* table, CircularQueue* history, QWidget *parent = nullptr);
     ~MainWindow();
 };
 

@@ -5,6 +5,7 @@
 #include <string>
 #include <conio.h>
 #include "Trie.h"
+#include "RadixTrie.h"
 #include "HashTable.h"
 #include "CircularQueue.h"
 #include "FileParser.h"
@@ -136,6 +137,39 @@ void displayHistory(CircularQueue& history) {
     }
 }
 
+// Gets suggestions from whichever trie the user picked.
+int getSuggestions(const Trie& trie, const RadixTrie& radix, bool useRadix,
+                   const string& prefix, Completion results[]) {
+    if (useRadix) {
+        return rankedSearch(radix, prefix, results, 5);
+    }
+
+    return rankedSearch(trie, prefix, results, 5);
+}
+
+// Asks the user which trie to use for autocomplete.
+bool askUseRadix() {
+    while (true) {
+        cout << "\nWhich trie should power autocomplete?\n";
+        cout << "1. Standard Trie\n";
+        cout << "2. Radix Trie\n";
+        cout << "Choice: ";
+
+        string choice;
+        getline(cin, choice);
+
+        if (choice == "1") {
+            return false;
+        }
+
+        if (choice == "2") {
+            return true;
+        }
+
+        cout << "Please enter 1 or 2.\n";
+    }
+}
+
 // Saves a search unless it is empty or repeats the newest one.
 void recordSearch(CircularQueue& history, const string& search) {
     string newest;
@@ -145,7 +179,7 @@ void recordSearch(CircularQueue& history, const string& search) {
     history.enqueue(search);
 }
 
-void testLiveInput(const Trie& trie, CircularQueue& history) {
+void testLiveInput(const Trie& trie, const RadixTrie& radix, bool useRadix, CircularQueue& history) {
     char prefix[100] = "";
     int length = 0;
     int cursor = -1;  // Offset from newest search while browsing history and -1 means not browsing.
@@ -154,15 +188,15 @@ void testLiveInput(const Trie& trie, CircularQueue& history) {
         // Clear the terminal and redraw the search.
         cout << "\033[2J\033[H";
 
-        cout << "LIVE AUTOCOMPLETE\n";
+        cout << "LIVE AUTOCOMPLETE (" << (useRadix ? "Radix Trie" : "Standard Trie") << ")\n";
         cout << "Type lowercase letters. Backspace deletes. Enter finishes.\n\n";
 
         cout << "Search: " << prefix << "\n\n";
 
-        // Get suggestions from the Trie.
+        // Get suggestions from the chosen trie.
         if (length > 0) {
             Completion results[5];
-            int count = rankedSearch(trie, prefix, results, 5);
+            int count = getSuggestions(trie, radix, useRadix, prefix, results);
 
             cout << "Suggestions:\n";
             displayResults(results, count);
@@ -226,7 +260,9 @@ cout << "Search finished. You typed: " << prefix << "\n";
 
 if (length > 0) {
 
-    if (trie.search(string(prefix))) {
+    bool found = useRadix ? radix.search(string(prefix)) : trie.search(string(prefix));
+
+    if (found) {
         cout << "The word exists in the dictionary.\n";
     }
     else {
@@ -262,6 +298,7 @@ if (length > 0) {
 
 int main() {
     Trie trie;
+    RadixTrie radix;
     HashTable table;
     CircularQueue history(5);
 
@@ -275,6 +312,12 @@ int main() {
         return 1;
     }
 
+    // Both tries hold the same words so the user can switch at any time.
+    if (loadDictionary(filename, radix, skipped) == -1) {
+        cout << "Could not load Radix Trie.\n";
+        return 1;
+    }
+
     if (!loadHashTable(filename, table)) {
         cout << "Could not load Hash Table.\n";
         return 1;
@@ -283,7 +326,10 @@ int main() {
     cout << "Dictionary loaded successfully.\n";
     cout << "Loaded entries: " << loaded << "\n";
     cout << "Skipped lines: " << skipped << "\n";
-    testLiveInput(trie,history);
+
+    bool useRadix = askUseRadix();
+
+    testLiveInput(trie, radix, useRadix, history);
 
     cout << "\nCommands:\n";
     cout << "Enter a prefix to search.\n";
@@ -291,7 +337,9 @@ int main() {
     cout << ":add word frequency\n";
     cout << ":remove word\n";
     cout << ":history\n";
+    cout << ":trie standard  or  :trie radix\n";
     cout << ":quit\n";
+    cout << "Autocomplete is using the " << (useRadix ? "Radix Trie" : "Standard Trie") << ".\n";
 
     string input;
 
@@ -309,6 +357,19 @@ int main() {
 
         if (input == ":history") {
             displayHistory(history);
+            continue;
+        }
+
+        // Switch which trie gives the suggestions.
+        if (input == ":trie standard") {
+            useRadix = false;
+            cout << "Autocomplete is now using the Standard Trie.\n";
+            continue;
+        }
+
+        if (input == ":trie radix") {
+            useRadix = true;
+            cout << "Autocomplete is now using the Radix Trie.\n";
             continue;
         }
 
@@ -344,6 +405,7 @@ int main() {
                 parseFrequency(frequencyToken, frequency)) {
 
                 trie.insert(word, frequency);
+                radix.insert(word, frequency);
                 table.insert(word, frequency);
 
                 cout << "Word added successfully.\n";
@@ -363,6 +425,7 @@ int main() {
                 trie.search(word)) {
 
                 trie.remove(word);
+                radix.remove(word);
                 table.remove(word);
 
                 cout << "Word removed successfully.\n";
@@ -385,7 +448,7 @@ int main() {
 recordSearch(history, prefix);
 
 Completion results[5];
-int count = rankedSearch(trie, prefix, results, 5);
+int count = getSuggestions(trie, radix, useRadix, prefix, results);
 
 if (count > 0) {
     displayResults(results, count);

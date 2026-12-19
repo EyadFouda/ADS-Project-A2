@@ -5,15 +5,18 @@
 #include <QListWidget>
 #include <QLabel>
 #include <QPushButton>
+#include <QComboBox>
 #include <QKeyEvent>
 #include "FileParser.h"
 
 using namespace std;
 
-MainWindow::MainWindow(Trie* trie, HashTable* table, CircularQueue* history, QWidget *parent)
+MainWindow::MainWindow(Trie* trie, RadixTrie* radix, HashTable* table, CircularQueue* history, QWidget *parent)
     : QMainWindow(parent),
       ui(new Ui::MainWindow),
       trie(trie),
+      radix(radix),
+      useRadix(false),
       table(table),
       history(history),
       historyCursor(-1),
@@ -35,6 +38,10 @@ MainWindow::MainWindow(Trie* trie, HashTable* table, CircularQueue* history, QWi
 
     connect(ui->clearHistoryButton, &QPushButton::clicked,
             this, &MainWindow::clearHistory);
+
+    // Picking a trie in the dropdown switches which one gives suggestions.
+    connect(ui->trieSelector, &QComboBox::currentIndexChanged,
+            this, &MainWindow::changeTrie);
 
     // Let the window see key presses in the search box (for Up/Down).
     ui->searchBox->installEventFilter(this);
@@ -65,7 +72,14 @@ void MainWindow::updateSuggestions(const QString& text)
     }
 
     Completion results[5];
-    int count = rankedSearch(*trie, prefix, results, 5);
+    int count;
+
+    if (useRadix) {
+        count = rankedSearch(*radix, prefix, results, 5);
+    }
+    else {
+        count = rankedSearch(*trie, prefix, results, 5);
+    }
 
     for (int i = 0; i < count; i++) {
         ui->suggestionList->addItem(QString::fromStdString(results[i].word));
@@ -147,6 +161,14 @@ void MainWindow::selectHistoryItem(QListWidgetItem* item)
     QString word = item->text();
     ui->searchBox->setText(word);
     submitSearch();
+}
+
+// Dropdown changed: index 0 = Standard Trie, 1 = Radix Trie.
+// Refreshes the suggestions so the new trie is used straight away.
+void MainWindow::changeTrie(int index)
+{
+    useRadix = (index == 1);
+    updateSuggestions(ui->searchBox->text());
 }
 
 // Empties the history queue and the list on screen.

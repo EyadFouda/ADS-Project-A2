@@ -16,6 +16,38 @@
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="mainLayout">
     <item>
+     <layout class="QHBoxLayout" name="trieLayout">
+      <item>
+       <widget class="QLabel" name="trieLabel">
+        <property name="text">
+         <string>Autocomplete using:</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="trieSelector">
+        <item>
+         <property name="text">
+          <string>Standard Trie</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Radix Trie</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+      <item>
+       <spacer name="trieSpacer">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+       </spacer>
+      </item>
+     </layout>
+    </item>
+    <item>
      <widget class="QLineEdit" name="searchBox">
       <property name="placeholderText">
        <string>Type a word, Enter to search, Up/Down for history</string>

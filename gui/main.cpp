@@ -5,6 +5,7 @@
 #include <string>
 #include "mainwindow.h"
 #include "Trie.h"
+#include "RadixTrie.h"
 #include "HashTable.h"
 #include "CircularQueue.h"
 #include "FileParser.h"
@@ -90,6 +91,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
     Trie trie;
+    RadixTrie radix;
     HashTable table;
     CircularQueue history(5);
 
@@ -98,13 +100,14 @@ int main(int argc, char *argv[]) {
     int skipped = 0;
 
     if (loadDictionary(filename, trie, skipped) == -1 ||
+        loadDictionary(filename, radix, skipped) == -1 ||
         !loadHashTable(filename, table)) {
         QMessageBox::critical(nullptr, "Error",
                               "Could not open dictionary file:\n" + QString::fromStdString(filename));
         return 1;
     }
 
-    MainWindow window(&trie, &table, &history);
+    MainWindow window(&trie, &radix, &table, &history);
     window.show();
 
     return app.exec();
