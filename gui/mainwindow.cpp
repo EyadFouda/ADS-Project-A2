@@ -7,7 +7,9 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QKeyEvent>
+#include <QFontDatabase>
 #include "FileParser.h"
+#include "PathView.h"
 
 using namespace std;
 
@@ -46,6 +48,10 @@ MainWindow::MainWindow(Trie* trie, RadixTrie* radix, HashTable* table, CircularQ
     // Let the window see key presses in the search box (for Up/Down).
     ui->searchBox->installEventFilter(this);
 
+    // Fixed-width font so the two paths line up.
+    ui->pathLabel->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    ui->statsLabel->setText(QString::fromStdString(nodeTotals(*radix)));
+
     refreshHistoryList();
 }
 
@@ -65,6 +71,7 @@ void MainWindow::updateSuggestions(const QString& text)
     ui->suggestionList->clear();
 
     string prefix = text.toStdString();
+    updatePaths(prefix);
 
     if (prefix.empty()) {
         ui->statusLabel->setText("Start typing to see suggestions.");
@@ -163,12 +170,37 @@ void MainWindow::selectHistoryItem(QListWidgetItem* item)
     submitSearch();
 }
 
+// Fills the path box, for example:
+// Standard Trie (3 nodes): root -> t -> e -> a
+// Radix Trie    (2 nodes): root -> "te" -> "am"
+void MainWindow::updatePaths(const string& prefix)
+{
+    string word;
+
+    if (prefix.empty() || !normalizeWord(prefix, word)) {
+        ui->pathLabel->clear();
+        return;
+    }
+
+    int standardNodes = 0;
+    int radixNodes = 0;
+    string standardPath = standardTriePath(*trie, word, standardNodes);
+    string radixPath = radixTriePath(*radix, word, radixNodes);
+
+    string text = "Standard Trie (" + to_string(standardNodes) + " nodes): " + standardPath
+                  + (useRadix ? "" : "   <- in use") + "\n"
+                  + "Radix Trie    (" + to_string(radixNodes) + " nodes): " + radixPath
+                  + (useRadix ? "   <- in use" : "");
+
+    ui->pathLabel->setText(QString::fromStdString(text));
+}
+
 // Dropdown changed: index 0 = Standard Trie, 1 = Radix Trie.
 // Refreshes the suggestions so the new trie is used straight away.
 void MainWindow::changeTrie(int index)
 {
     useRadix = (index == 1);
-    updateSuggestions(ui->searchBox->text());
+    updateSuggestions(ui->searchBox->text());   // also redraws the "<- in use" marker
 }
 
 // Empties the history queue and the list on screen.

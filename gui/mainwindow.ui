@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>480</width>
-    <height>560</height>
+    <width>560</width>
+    <height>640</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -48,6 +48,13 @@
      </layout>
     </item>
     <item>
+     <widget class="QLabel" name="statsLabel">
+      <property name="text">
+       <string/>
+      </property>
+     </widget>
+    </item>
+    <item>
      <widget class="QLineEdit" name="searchBox">
       <property name="placeholderText">
        <string>Type a word, Enter to search, Up/Down for history</string>
@@ -58,6 +65,19 @@
      <widget class="QLabel" name="statusLabel">
       <property name="text">
        <string>Start typing to see suggestions.</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="pathLabel">
+      <property name="text">
+       <string/>
+      </property>
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
+      <property name="textInteractionFlags">
+       <set>Qt::TextSelectableByMouse</set>
       </property>
      </widget>
     </item>

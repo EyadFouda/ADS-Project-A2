@@ -12,18 +12,13 @@ set(CORE_SOURCES
     src/FileParser.cpp
     src/HashTable.cpp
     src/Heap.cpp
-    src/MemoryStats.cpp
+    src/PathView.cpp
     src/RadixTrie.cpp
     src/Trie.cpp
 )
 
 # Console version (Windows only, uses conio.h).
 add_executable(search_engine src/main.cpp ${CORE_SOURCES})
-
-# psapi gives MemoryStats.cpp the process memory function on Windows.
-if(WIN32)
-    target_link_libraries(search_engine PRIVATE psapi)
-endif()
 
 # Qt GUI version, built only if Qt 6 is installed.
 find_package(Qt6 QUIET COMPONENTS Widgets)
@@ -40,10 +35,6 @@ if(Qt6_FOUND)
     set_target_properties(search_engine_gui PROPERTIES AUTOMOC ON AUTOUIC ON)
     target_include_directories(search_engine_gui PRIVATE gui)
     target_link_libraries(search_engine_gui PRIVATE Qt6::Widgets)
-
-    if(WIN32)
-        target_link_libraries(search_engine_gui PRIVATE psapi)
-    endif()
 
     # Put dictionary.txt next to the GUI executable.
     add_custom_command(TARGET search_engine_gui POST_BUILD

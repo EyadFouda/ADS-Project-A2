@@ -36,6 +36,9 @@ private:
     // Saves a search unless it is empty or repeats the newest one.
     void recordSearch(const std::string& search);
 
+    // Shows the nodes each trie visits to reach the current prefix.
+    void updatePaths(const std::string& prefix);
+
     // Redraws the history list, newest search first.
     void refreshHistoryList();
 

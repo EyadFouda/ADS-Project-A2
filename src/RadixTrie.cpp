@@ -1,5 +1,4 @@
 #include "RadixTrie.h"
-#include "MemoryStats.h"
 
 RadixNode::RadixNode() {
     isEndOfWord = false;
@@ -441,26 +440,59 @@ int RadixTrie::countNodes() const {
     return countNodesHelper(root);
 }
 
-// Memory of this node (plus its label and cached words) and all nodes under it.
-long long RadixTrie::memoryHelper(const RadixNode* node) const {
+
+// Same walk as findPrefixNode, but it saves the label of every node it visits.
+int RadixTrie::getPath(const string& prefix, string labels[], int maxLabels) const {
+    const RadixNode* current = root;
+    int pos = 0;
+    int count = 0;
+
+    while (pos < (int)prefix.length()) {
+        int index = getIndex(prefix[pos]);
+
+        if (index == -1 || current->children[index] == nullptr) {
+            return -1;
+        }
+
+        const RadixNode* child = current->children[index];
+        int matched = commonPrefixLength(prefix, pos, child->label);
+
+        if (count < maxLabels) {
+            labels[count] = child->label;
+        }
+        count++;
+
+        // Prefix used up, maybe in the middle of this label.
+        if (pos + matched == (int)prefix.length()) {
+            return count;
+        }
+
+        if (matched < (int)child->label.length()) {
+            return -1;
+        }
+
+        pos += matched;
+        current = child;
+    }
+
+    return count;
+}
+
+// Adds up the label lengths of this node and all nodes under it.
+int RadixTrie::countLettersHelper(const RadixNode* node) const {
     if (node == nullptr) {
         return 0;
     }
 
-    long long bytes = sizeof(RadixNode);
-    bytes += stringHeapBytes(node->label);
-
-    for (int i = 0; i < node->topKSize; i++) {
-        bytes += stringHeapBytes(node->topK[i].word);
-    }
+    int letters = node->label.length();
 
     for (int i = 0; i < 26; i++) {
-        bytes += memoryHelper(node->children[i]);
+        letters += countLettersHelper(node->children[i]);
     }
 
-    return bytes;
+    return letters;
 }
 
-long long RadixTrie::memoryUsage() const {
-    return memoryHelper(root);
+int RadixTrie::countLabelLetters() const {
+    return countLettersHelper(root);
 }

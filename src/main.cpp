@@ -6,6 +6,7 @@
 #include <conio.h>
 #include "Trie.h"
 #include "RadixTrie.h"
+#include "PathView.h"
 #include "HashTable.h"
 #include "CircularQueue.h"
 #include "FileParser.h"
@@ -147,6 +148,21 @@ int getSuggestions(const Trie& trie, const RadixTrie& radix, bool useRadix,
     return rankedSearch(trie, prefix, results, 5);
 }
 
+// Shows the nodes each trie walks through to reach the prefix.
+void displayPaths(const Trie& trie, const RadixTrie& radix, bool useRadix, const string& prefix) {
+    int standardNodes = 0;
+    int radixNodes = 0;
+
+    string standardPath = standardTriePath(trie, prefix, standardNodes);
+    string radixPath = radixTriePath(radix, prefix, radixNodes);
+
+    cout << "\nPath to \"" << prefix << "\":\n";
+    cout << "Standard Trie (" << standardNodes << " nodes): " << standardPath
+         << (useRadix ? "" : "   <- in use") << "\n";
+    cout << "Radix Trie    (" << radixNodes << " nodes): " << radixPath
+         << (useRadix ? "   <- in use" : "") << "\n";
+}
+
 // Asks the user which trie to use for autocomplete.
 bool askUseRadix() {
     while (true) {
@@ -200,6 +216,8 @@ void testLiveInput(const Trie& trie, const RadixTrie& radix, bool useRadix, Circ
 
             cout << "Suggestions:\n";
             displayResults(results, count);
+
+            displayPaths(trie, radix, useRadix, prefix);
         }
 
         int ch = _getch();
@@ -327,6 +345,8 @@ int main() {
     cout << "Loaded entries: " << loaded << "\n";
     cout << "Skipped lines: " << skipped << "\n";
 
+    cout << nodeTotals(radix) << "\n";
+
     bool useRadix = askUseRadix();
 
     testLiveInput(trie, radix, useRadix, history);
@@ -338,6 +358,7 @@ int main() {
     cout << ":remove word\n";
     cout << ":history\n";
     cout << ":trie standard  or  :trie radix\n";
+    cout << ":stats\n";
     cout << ":quit\n";
     cout << "Autocomplete is using the " << (useRadix ? "Radix Trie" : "Standard Trie") << ".\n";
 
@@ -357,6 +378,12 @@ int main() {
 
         if (input == ":history") {
             displayHistory(history);
+            continue;
+        }
+
+        // Node count of both tries.
+        if (input == ":stats") {
+            cout << nodeTotals(radix) << "\n";
             continue;
         }
 
@@ -452,6 +479,7 @@ int count = getSuggestions(trie, radix, useRadix, prefix, results);
 
 if (count > 0) {
     displayResults(results, count);
+    displayPaths(trie, radix, useRadix, prefix);
 }
 else {
     cout << "No autocomplete suggestions found.\n";
