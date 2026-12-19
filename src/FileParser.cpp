@@ -179,3 +179,120 @@ int rankedSearch(
 
     return resultCount;
 }
+
+// Radix Trie version of loadDictionary. Same rules, only the trie type is different.
+int loadDictionary(const string& filename, RadixTrie& trie, int& skippedLines) {
+    skippedLines = 0;
+
+    ifstream file(filename);
+
+    if (!file.is_open()) {
+        return -1;
+    }
+
+    int loaded = 0;
+    string line;
+
+    while (getline(file, line)) {
+        istringstream lineStream(line);
+
+        string rawWord;
+        if (!(lineStream >> rawWord)) {
+            continue;
+        }
+
+        int frequency = 1;
+        string freqToken;
+        if (lineStream >> freqToken) {
+            int value = 0;
+            bool isNumber = true;
+
+            for (int i = 0; i < (int)freqToken.size(); i++) {
+                char d = freqToken[i];
+                if (d < '0' || d > '9') {
+                    isNumber = false;
+                    break;
+                }
+                if (value > (2147483647 - (d - '0')) / 10) {
+                    isNumber = false;
+                    break;
+                }
+                value = value * 10 + (d - '0');
+            }
+
+            if (!isNumber || value <= 0) {
+                skippedLines++;
+                continue;
+            }
+            frequency = value;
+
+            string extra;
+            if (lineStream >> extra) {
+                skippedLines++;
+                continue;
+            }
+        }
+
+        string word;
+        if (!normalizeWord(rawWord, word)) {
+            skippedLines++;
+            continue;
+        }
+
+        trie.insert(word, frequency);
+        loaded++;
+    }
+
+    bool readError = file.bad();
+
+    file.close();
+
+    if (readError) {
+        return -1;
+    }
+
+    return loaded;
+}
+
+// Radix Trie version of rankedSearch. Same steps as the Trie version.
+int rankedSearch(
+    const RadixTrie& trie,
+    const string& prefix,
+    Completion results[],
+    int maxResults
+) {
+    if (maxResults <= 0 || results == nullptr) {
+        return 0;
+    }
+
+    string normalized;
+
+    if (!prefix.empty() &&
+        !normalizeWord(prefix, normalized)) {
+        return 0;
+    }
+
+    const int TOP_K = 5;
+    Completion candidates[TOP_K];
+
+    int count = trie.autocomplete(normalized, candidates, TOP_K);
+
+    Heap heap;
+
+    for (int i = 0; i < count; i++) {
+        heap.insert(candidates[i].word, candidates[i].frequency);
+    }
+
+    int resultCount = 0;
+
+    while (!heap.isEmpty() && resultCount < maxResults) {
+        HeapNode best = heap.extractMax();
+
+        results[resultCount].word = best.word;
+        results[resultCount].frequency = best.frequency;
+
+        resultCount++;
+    }
+
+    return resultCount;
+}

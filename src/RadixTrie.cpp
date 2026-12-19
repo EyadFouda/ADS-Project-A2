@@ -1,4 +1,5 @@
 #include "RadixTrie.h"
+#include "MemoryStats.h"
 
 RadixNode::RadixNode() {
     isEndOfWord = false;
@@ -438,4 +439,28 @@ int RadixTrie::countNodesHelper(const RadixNode* node) const {
 
 int RadixTrie::countNodes() const {
     return countNodesHelper(root);
+}
+
+// Memory of this node (plus its label and cached words) and all nodes under it.
+long long RadixTrie::memoryHelper(const RadixNode* node) const {
+    if (node == nullptr) {
+        return 0;
+    }
+
+    long long bytes = sizeof(RadixNode);
+    bytes += stringHeapBytes(node->label);
+
+    for (int i = 0; i < node->topKSize; i++) {
+        bytes += stringHeapBytes(node->topK[i].word);
+    }
+
+    for (int i = 0; i < 26; i++) {
+        bytes += memoryHelper(node->children[i]);
+    }
+
+    return bytes;
+}
+
+long long RadixTrie::memoryUsage() const {
+    return memoryHelper(root);
 }

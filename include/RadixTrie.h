@@ -49,6 +49,7 @@ private:
     void collectWords(const RadixNode* node, string& path, Heap& heap) const;
 
     int countNodesHelper(const RadixNode* node) const;
+    long long memoryHelper(const RadixNode* node) const;
 
     void destroyTree(RadixNode* node);
 
@@ -60,6 +61,7 @@ public:
     void remove(const string& word);
     int autocomplete(const string& prefix, Completion results[], int maxResults) const;
     int countNodes() const;
+    long long memoryUsage() const;   // bytes used by all nodes and their text
 
     bool search(const string& word) const;
     bool startsWith(const string& prefix) const;
